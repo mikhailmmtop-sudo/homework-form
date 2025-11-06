@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Запись на выполнение домашних заданий</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 0; }
+.container { max-width: 600px; margin: 50px auto; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+h1 { text-align: center; color: #333; }
+p { color: #555; }
+label { display: block; margin-top: 15px; color: #333; }
+input, select { width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ccc; }
+button { margin-top: 20px; width: 100%; padding: 15px; background: #0078D7; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+button:hover { background: #005EA6; }
+.slots { margin-top: 20px; font-weight: bold; color: green; }
+.success { margin-top: 20px; color: blue; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Запись на выполнение домашних заданий</h1>
+<p>Дополнительное занятие для выполнения домашних заданий. Понедельник с 18:00 до 19:20. Максимум 20 мест. Запись доступна только на ближайшие два понедельника.</p>
+
+<form id="homeworkForm">
+  <label>Фамилия и имя родителя</label>
+  <input type="text" id="parentName" required>
+
+  <label>Фамилия и имя ребенка</label>
+  <input type="text" id="childName" required>
+
+  <label>Телефон родителя</label>
+  <input type="tel" id="parentPhone" required>
+
+  <label>Выберите дату</label>
+  <select id="dateSelect" required>
+    <option value="2025-11-10">Понедельник, 10 ноября 2025 (18:00–19:20)</option>
+    <option value="2025-11-17">Понедельник, 17 ноября 2025 (18:00–19:20)</option>
+  </select>
+
+  <div class="slots" id="slotsInfo">Осталось мест: 20</div>
+
+  <button type="submit">Записаться</button>
+</form>
+
+<div class="success" id="successMessage" style="display:none;">
+  ✅ Вы успешно записались на выполнение домашних заданий!
+</div>
+
+<script>
+const form = document.getElementById('homeworkForm');
+const successMessage = document.getElementById('successMessage');
+const slotsInfo = document.getElementById('slotsInfo');
+const dateSelect = document.getElementById('dateSelect');
+
+// Вставьте сюда URL вашего Web App Google Apps Script
+const scriptURL = 'https://script.google.com/macros/s/AKfycbz-2gSdzL8s70rsMVjOa4FMEL-qh6_xV0l-1rNCi1944_E86YNSgH2QltIXNdyAQnTt/exec';
+
+const maxSlots = 20;
+let slots = {
+  "2025-11-10": 20,
+  "2025-11-17": 20
+};
+
+function updateSlotsDisplay() {
+  const selectedDate = dateSelect.value;
+  slotsInfo.textContent = "Осталось мест: " + slots[selectedDate];
+  if(slots[selectedDate] <= 0){
+    slotsInfo.textContent = "❌ Мест нет";
+    slotsInfo.style.color = "red";
+  } else {
+    slotsInfo.style.color = "green";
+  }
+}
+
+dateSelect.addEventListener('change', updateSlotsDisplay);
+updateSlotsDisplay();
+
+form.addEventListener('submit', function(e){
+  e.preventDefault();
+  const selectedDate = dateSelect.value;
+  if(slots[selectedDate] <= 0){
+    alert("На эту дату места закончились!");
+    return;
+  }
+
+  const data = {
+    parentName: document.getElementById('parentName').value,
+    childName: document.getElementById('childName').value,
+    parentPhone: document.getElementById('parentPhone').value,
+    date: selectedDate
+  };
+
+  fetch(scriptURL, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers: { 'Content-Type': 'application/json' }
+  })
+  .then(response => response.json())
+  .then(res => {
+    if(res.status === 'success'){
+      slots[selectedDate] = res.remaining;
+      updateSlotsDisplay();
+      successMessage.style.display = "block";
+      form.reset();
+    } else {
+      alert(res.message);
+    }
+  })
+  .catch(error => alert("Ошибка при отправке: " + error));
+});
+</script>
+
+</div>
+</body>
+</html>
